@@ -441,6 +441,7 @@ describe('New fields of the Contract model', () => {
           responseTime: { value: 200, unit: 'ms', measurementBasis: 'p95' },
           availabilityTimeWindow: { value: '24/7', timezone: 'Europe/Paris' },
           retentionPeriod: 365,
+          retentionPeriodUnit: 'days',
           availabilityPeriod: '1 year',
           endOfSupportDate: '30 days after contract ends',
           endOfLifeDate: 'Contract duration',
@@ -465,6 +466,7 @@ describe('New fields of the Contract model', () => {
         // Aligned on ServiceOffering.sla: numeric retention, the duration enum
         // moved to `availabilityPeriod`, and the end-of-* dates are enums.
         expect(storedSla.retentionPeriod).to.equal(365);
+        expect(storedSla.retentionPeriodUnit).to.equal('days');
         expect(storedSla.availabilityPeriod).to.equal('1 year');
         expect(storedSla.endOfSupportDate).to.equal(
           '30 days after contract ends',

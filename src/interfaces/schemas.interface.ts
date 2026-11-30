@@ -1155,7 +1155,9 @@ export type ContractServiceOfferingDocument =
       updateFrequency?: 'Real-time / streaming' | 'Hourly' | 'Daily' | 'Weekly' | 'Monthly' | 'Quarterly' | 'On request' | 'Static (no update)';
       responseTime?: { value?: number; unit?: 'ms' | 's'; measurementBasis?: 'Average' | 'p95' | 'p99' };
       availabilityTimeWindow?: { value?: '24/7' | 'Business hours 5x8' | 'Extended 5x12'; timezone?: string };
-      retentionPeriod?: 'Session only' | '30 days' | '90 days' | '1 year' | 'Contract duration' | 'Until consent withdrawal';
+      retentionPeriod?: number;
+      /** Unit of `retentionPeriod`; days when absent (older contracts). */
+      retentionPeriodUnit?: 'days' | 'months' | 'years';
       generalAvailabilityDate?: Date;
       endOfSupportDate?: Date;
       endOfLifeDate?: Date;
