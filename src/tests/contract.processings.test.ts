@@ -90,9 +90,11 @@ describe('Create an ecosystem contract, test service chains related endpoints.',
       });
     expect(response.status).to.equal(200);
     expect(response.body).to.be.an('array');
-    expect(response.body[0]).to.be.an('object');
-    expect(response.body[1].services[0]).to.have.property('incentivePoints');
-    expect(response.body[1].services[0].incentivePoints).to.equal(10);
+    expect(response.body).to.have.lengthOf(1);
+    expect(response.body[0]).to.have.property('serviceChainId', '1');
+    expect(response.body[0].services).to.have.lengthOf(3);
+    expect(response.body[0].services[0].incentivePoints).to.equal(10);
+    expect(response.body[0].services[1].incentivePoints).to.equal(0);
   });
 
   after(async () => {

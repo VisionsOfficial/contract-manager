@@ -812,11 +812,16 @@ export class ContractService {
     try {
       const contract = await Contract.findById(contractId);
       if (contract) {
-        const existingProcessing = contract.serviceChains.find(
-          (item) => item.serviceChainId!.toString() === chainId,
+        const index = contract.serviceChains.findIndex(
+          (item) => item.serviceChainId?.toString() === chainId,
         );
-        if (existingProcessing) {
-          contract.serviceChains.push(chain);
+        if (index !== -1) {
+          // Replace the chain in place: pushing a new entry left the stale one
+          // first, and readers looking it up by id kept getting the old data.
+          contract.serviceChains.set(
+            index,
+            contract.serviceChains.create({ ...chain, serviceChainId: chainId }),
+          );
           await contract.save();
           return contract.serviceChains;
         } else {
