@@ -812,11 +812,31 @@ export class ContractService {
     try {
       const contract = await Contract.findById(contractId);
       if (contract) {
-        const existingProcessing = contract.serviceChains.find(
-          (item) => item.serviceChainId!.toString() === chainId,
-        );
-        if (existingProcessing) {
-          contract.serviceChains.push(chain);
+        const isSameChain = (item: ContractServiceChain) =>
+          item.serviceChainId?.toString() === chainId;
+        const index = contract.serviceChains.findIndex(isSameChain);
+        if (index !== -1) {
+          // Connectors look a chain up by catalogId: keep the stored one when
+          // the caller does not send it.
+          const catalogId =
+            chain.catalogId ??
+            contract.serviceChains.find(
+              (item) => isSameChain(item) && item.catalogId,
+            )?.catalogId;
+          const updated = contract.serviceChains.create({
+            ...chain,
+            serviceChainId: chainId,
+            ...(catalogId ? { catalogId } : {}),
+          });
+          // Replace the chain in place. Updates used to push a new entry next
+          // to the stale one: the other copies of this chain are dropped.
+          contract.set(
+            'serviceChains',
+            contract.serviceChains.flatMap((item, i) => {
+              if (i === index) return [updated];
+              return isSameChain(item) ? [] : [item];
+            }),
+          );
           await contract.save();
           return contract.serviceChains;
         } else {
