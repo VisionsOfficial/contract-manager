@@ -115,7 +115,6 @@ SECRET_SESSION_KEY="abc123Session"
 CATALOG_REGISTRY_URL="https://registry.visionstrust.com/static/references/rules"
 SERVER_BASE_URL=""
 CATALOG_REGISTRY_FILE_EXT=""
-LOGS_KEY=""
 USE_CONTRACT_AGENT =true
 CATALOG_AUTHORIZATION_KEY="123" 
 ```
