@@ -13,10 +13,32 @@ import session from 'express-session';
 import createMemoryStore from 'memorystore';
 import { config } from 'config/config';
 import path from 'path';
+import crypto from 'crypto';
 import { ContractAgentService } from 'services/contract.agent.service';
 import { NegotiationAgentRouter } from 'contract-agent/contract-agent/dist';
 
 const router = express();
+
+const isSameSecret = (provided: unknown, expected: unknown): boolean => {
+  if (typeof provided !== 'string' || typeof expected !== 'string') {
+    return false;
+  }
+  if (!expected) {
+    return false;
+  }
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+
+/**
+ * Unauthenticated writes are only possible with an explicit opt-in flag,
+ * never in production. Used by the test suite.
+ */
+const unauthenticatedWritesAllowed = (): boolean =>
+  process.env.ALLOW_UNAUTHENTICATED_WRITES === 'true' &&
+  process.env.NODE_ENV !== 'production';
+
 const startServer = async (url: string) => {
   try {
     if (config.useContractAgent) {
@@ -56,12 +78,12 @@ const startServer = async (url: string) => {
   // should be implemented per participant.
   router.use((req, res, next) => {
     if (
-      process.env.NODE_ENV !== 'development' &&
       req.method !== 'GET' &&
-      req.method !== 'OPTIONS'
+      req.method !== 'OPTIONS' &&
+      !unauthenticatedWritesAllowed()
     ) {
       const authKey = req.headers['x-ptx-catalog-key'];
-      if (!authKey || authKey !== config.auth.catalogKey) {
+      if (!isSameSecret(authKey, config.auth.catalogKey)) {
         return res.status(401).json({ message: 'Unauthorized' });
       }
     }
@@ -72,26 +94,6 @@ const startServer = async (url: string) => {
     '/rules',
     express.static(path.join(__dirname, '..', 'public/rules')),
   );
-
-  router.get('/todayslog', async (req, res) => {
-    if (req.query?.key !== process.env.LOGS_KEY) {
-      return res.status(401).send('Unauthorized');
-    }
-
-    const date = new Date();
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    const logPath = path.join(
-      __dirname,
-      'logs',
-      'all',
-      `all_${year}-${month}-${day}.log`,
-    );
-
-    const logFile = path.resolve(logPath);
-    res.sendFile(logFile);
-  });
 
   router.use('/docs', swaggerUi.serve, (req: any, res: any, next: any) => {
     const baseUrl = `${req.get('host')}`;

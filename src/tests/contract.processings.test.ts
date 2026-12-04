@@ -83,16 +83,97 @@ describe('Create an ecosystem contract, test service chains related endpoints.',
       .send({
         serviceChainId: '1',
         services: [
-          { service: 'connector-uri-b', participant: 'participant-b', incentivePoints: 10 },
+          {
+            service: 'connector-uri-b',
+            participant: 'participant-b',
+            incentivePoints: 10,
+          },
           { service: 'connector-uri-c', participant: 'participant-c' },
           { service: 'connector-uri-d', participant: 'participant-d' },
         ],
       });
     expect(response.status).to.equal(200);
     expect(response.body).to.be.an('array');
-    expect(response.body[0]).to.be.an('object');
-    expect(response.body[1].services[0]).to.have.property('incentivePoints');
-    expect(response.body[1].services[0].incentivePoints).to.equal(10);
+    expect(response.body).to.have.lengthOf(1);
+    expect(response.body[0]).to.have.property('serviceChainId', '1');
+    expect(response.body[0].services).to.have.lengthOf(3);
+    expect(response.body[0].services[0].incentivePoints).to.equal(10);
+    expect(response.body[0].services[1].incentivePoints).to.equal(0);
+  });
+
+  it('should keep the catalogId of a serviceChain updated without it', async () => {
+    await Contract.updateOne(
+      { _id: contractId },
+      { $set: { 'serviceChains.0.catalogId': 'catalog-1' } },
+    );
+    const response = await supertest(app.router)
+      .put(`/contracts/${contractId}/servicechains/update/${chainId}`)
+      .set('Cookie', cookie)
+      .send({
+        serviceChainId: '1',
+        services: [
+          { service: 'connector-uri-e', participant: 'participant-e' },
+        ],
+      });
+    expect(response.status).to.equal(200);
+    expect(response.body).to.have.lengthOf(1);
+    expect(response.body[0]).to.have.property('catalogId', 'catalog-1');
+    expect(response.body[0].services[0].service).to.equal('connector-uri-e');
+  });
+
+  it('should drop the stale copies of a serviceChain left by previous updates', async () => {
+    // Contracts updated before the fix hold several entries for the same chain
+    await Contract.updateOne(
+      { _id: contractId },
+      {
+        $push: {
+          serviceChains: {
+            $each: [
+              {
+                serviceChainId: '1',
+                services: [
+                  { service: 'stale-uri', participant: 'participant-s' },
+                ],
+              },
+              {
+                serviceChainId: '2',
+                services: [
+                  { service: 'other-uri', participant: 'participant-o' },
+                ],
+              },
+              {
+                serviceChainId: '1',
+                services: [
+                  { service: 'stale-uri-2', participant: 'participant-s' },
+                ],
+              },
+            ],
+          },
+        },
+      },
+    );
+    const response = await supertest(app.router)
+      .put(`/contracts/${contractId}/servicechains/update/${chainId}`)
+      .set('Cookie', cookie)
+      .send({
+        serviceChainId: '1',
+        services: [
+          {
+            service: 'connector-uri-f',
+            participant: 'participant-f',
+            incentivePoints: 5,
+          },
+        ],
+      });
+    expect(response.status).to.equal(200);
+    expect(response.body.map((c: any) => c.serviceChainId)).to.deep.equal([
+      '1',
+      '2',
+    ]);
+    expect(response.body[0].catalogId).to.equal('catalog-1');
+    expect(response.body[0].services[0].service).to.equal('connector-uri-f');
+    expect(response.body[0].services[0].incentivePoints).to.equal(5);
+    expect(response.body[1].services[0].service).to.equal('other-uri');
   });
 
   after(async () => {
