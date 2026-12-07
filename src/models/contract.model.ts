@@ -505,8 +505,10 @@ const OfferingSchema = new Schema({
                 { _id: false },
             ),
             // Aligned on ServiceOffering.sla: a numeric retention, while the
-            // duration enum moved to `availabilityPeriod`.
+            // duration enum moved to `availabilityPeriod`. The amount is expressed
+            // in `retentionPeriodUnit`; a retention without a unit is in days.
             retentionPeriod: { type: Number },
+            retentionPeriodUnit: { type: String, enum: ['days', 'months', 'years'] },
             availabilityPeriod: {
                 type: String,
                 enum: [

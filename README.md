@@ -115,7 +115,6 @@ SECRET_SESSION_KEY="abc123Session"
 CATALOG_REGISTRY_URL="https://registry.visionstrust.com/static/references/rules"
 SERVER_BASE_URL=""
 CATALOG_REGISTRY_FILE_EXT=""
-LOGS_KEY=""
 USE_CONTRACT_AGENT =true
 CATALOG_AUTHORIZATION_KEY="123" 
 ```
@@ -645,7 +644,8 @@ For more information see the [Tests definition](https://github.com/Prometheus-X-
             "value": "24/7",
             "timezone": "Europe/Paris"
           },
-          "retentionPeriod": "1 year",
+          "retentionPeriod": 1,
+          "retentionPeriodUnit": "years",
           "generalAvailabilityDate": "2025-07-01T00:00:00.000Z",
           "endOfSupportDate": "2028-07-01T00:00:00.000Z",
           "endOfLifeDate": "2030-01-01T00:00:00.000Z",
